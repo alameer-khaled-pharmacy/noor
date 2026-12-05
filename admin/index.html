@@ -141,25 +141,13 @@ async function boot(){
     $('#setpw').classList.remove('hidden');
     return;
   }
-  const { count } = await sb.from('admins').select('*', {count:'exact', head:true});
-  const ownerExists = (count || 0) > 0;
   if (!session){
     $('#boot').classList.add('hidden');
+    $('#setpw').classList.add('hidden');
     $('#auth').classList.remove('hidden');
-    if (!ownerExists){
-      $('#authTitle').textContent = 'لوحة التحكم مقفولة';
-      $('#loginBtn').classList.add('hidden');
-      $('#claimBtn').classList.add('hidden');
-      ['email','password'].forEach(function(id){
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.classList.add('hidden');
-        const lab = el.previousElementSibling;
-        if (lab && lab.tagName === 'LABEL') lab.classList.add('hidden');
-      });
-      $('#authHint').textContent = 'حساب المالك بيتعمل من إدارة التطبيق، مش من الصفحة دي.';
-      return;
-    }
+    $('#loginBtn').classList.remove('hidden');
+    $('#claimBtn').classList.add('hidden');
+    $('#authTitle').textContent = 'دخول المالك';
     $('#authHint').textContent = 'ادخل بإيميل المالك وكلمة السر.';
     return;
   }
