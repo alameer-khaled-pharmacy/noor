@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لوحة تحكم نور</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--emerald:#0B5D45;--deep:#063B2C;--gold:#C9A227;--ivory:#FBF7EE;--ink:#16241F;--muted:#6b7b74;--line:rgba(201,162,39,.28)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Tajawal","Segoe UI",Tahoma,sans-serif;background:var(--ivory);color:var(--ink)}
+  header{background:linear-gradient(160deg,var(--deep),var(--emerald));color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px}
+  header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:1px}
+  header .sp{flex:1}
+  header button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:10px;padding:7px 12px;font-family:inherit;font-size:12px;cursor:pointer}
+  .wrap{max-width:960px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;box-shadow:0 8px 24px rgba(6,59,44,.06)}
+  h2{font-size:15px;margin:0 0 12px}
+  label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+  input,textarea,select{width:100%;padding:10px 12px;border:1px solid #dfe6e2;border-radius:12px;font-family:inherit;font-size:14px;background:#fff;color:var(--ink)}
+  textarea{min-height:80px;resize:vertical}
+  button.primary{background:var(--emerald);color:#fff;border:1px solid var(--gold);border-radius:12px;padding:11px 16px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  button.ghost{background:#fff;color:var(--emerald);border:1px solid var(--line);border-radius:12px;padding:9px 14px;font-family:inherit;font-size:13px;cursor:pointer}
+  button.danger{background:#fff;color:#a12a2a;border:1px solid #e8c4c4;border-radius:12px;padding:7px 12px;font-size:12px;font-family:inherit;cursor:pointer}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>*{flex:1}
+  .tabs{display:flex;gap:8px;overflow:auto;padding:4px 0 10px}
+  .tabs button{white-space:nowrap;background:#fff;border:1px solid var(--line);color:var(--emerald);border-radius:999px;padding:8px 14px;font-family:inherit;font-size:13px;cursor:pointer}
+  .tabs button.on{background:var(--emerald);color:#fff;border-color:var(--emerald)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+  .stat b{display:block;font-size:24px;color:var(--emerald)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .item{border:1px solid #ece6d6;border-radius:14px;padding:12px;margin-bottom:10px;background:#fffdf8}
+  .item .txt{font-size:14px;line-height:1.9;margin-bottom:6px}
+  .item .meta{font-size:11px;color:var(--muted)}
+  .item .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+  .pill{font-size:11px;padding:2px 8px;border-radius:999px;background:rgba(11,93,69,.1);color:var(--emerald)}
+  .pill.off{background:#f3e3e3;color:#a12a2a}
+  .msg{padding:10px 12px;border-radius:12px;font-size:13px;margin-bottom:10px}
+  .msg.err{background:#fdeaea;color:#a12a2a}
+  .msg.ok{background:#e8f6ee;color:#0b5d45}
+  .hidden{display:none!important}
+  .center{max-width:420px;margin:40px auto}
+  .muted{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  th,td{text-align:right;padding:8px;border-bottom:1px solid #eee}
+</style>
+</head>
+<body>
+<header>
+  <span style="font-size:20px;color:var(--gold)">☾</span>
+  <h1>لوحة تحكم نور</h1>
+  <span class="sp"></span>
+  <span id="who" class="muted" style="color:rgba(255,255,255,.7)"></span>
+  <button id="logout" class="hidden">خروج</button>
+</header>
+
+<div id="boot" class="wrap center"><div class="card">جارٍ التحميل…</div></div>
+
+<div id="auth" class="wrap center hidden">
+  <div class="card">
+    <h2 id="authTitle">دخول المالك</h2>
+    <div id="authMsg"></div>
+    <label>الإيميل</label>
+    <input id="email" type="email" autocomplete="username" placeholder="name@example.com">
+    <label>كلمة السر</label>
+    <input id="password" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="loginBtn">دخول</button>
+      <button class="ghost hidden" id="claimBtn">إنشاء حساب المالك</button>
+    </div>
+    <p class="muted" id="authHint" style="margin-top:12px"></p>
+  </div>
+</div>
+
+<div id="app" class="wrap hidden">
+  <div class="tabs">
+    <button data-tab="overview" class="on">نظرة عامة</button>
+    <button data-tab="adhkar">الأذكار</button>
+    <button data-tab="reminders">التذكيرات</button>
+    <button data-tab="settings">إعدادات التطبيق</button>
+    <button data-tab="audit">السجل</button>
+  </div>
+  <div id="tab-overview"></div>
+  <div id="tab-adhkar" class="hidden"></div>
+  <div id="tab-reminders" class="hidden"></div>
+  <div id="tab-settings" class="hidden"></div>
+  <div id="tab-audit" class="hidden"></div>
+</div>
+
+<script>
+const SUPABASE_URL = "https://bisazrvesbzdwgcgfyhw.supabase.co";
+const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpc2F6cnZlc2J6ZHdnY2dmeWh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjQ0NjUsImV4cCI6MjExMjAwMDQ2NX0.MxsdD9HUehO6wIUKoN7JIBhJmPe9q4WyOYKK3jdm9ac";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let session = null;
+let isAdmin = false;
+
+function showMsg(el, text, ok){
+  el.innerHTML = '<div class="msg ' + (ok ? 'ok' : 'err') + '">' + esc(text) + '</div>';
+  setTimeout(() => { el.innerHTML = ''; }, 6000);
+}
+
+async function audit(action, details){
+  try{
+    await sb.from('audit_log').insert({user_id: session.user.id, email: session.user.email, action, details});
+  }catch(e){}
+}
+
+async function boot(){
+  const { data } = await sb.auth.getSession();
+  session = data.session;
+  const { count } = await sb.from('admins').select('*', {count:'exact', head:true});
+  const ownerExists = (count || 0) > 0;
+  if (!session){
+    $('#boot').classList.add('hidden');
+    $('#auth').classList.remove('hidden');
+    if (!ownerExists){
+      $('#authTitle').textContent = 'إنشاء حساب المالك';
+      $('#loginBtn').classList.add('hidden');
+      $('#claimBtn').classList.remove('hidden');
+      $('#authHint').textContent = 'أول مرة: اعمل حساب المالك (سوبر أدمن) بإيميلك وكلمة سر تختارها انت. مفيش أي باسورد مكتوب في الكود.';
+    } else {
+      $('#authHint').textContent = 'ادخل بإيميل المالك وكلمة السر.';
+    }
+    return;
+  }
+  await enterApp();
+}
+
+async function enterApp(){
+  const { data: me } = await sb.from('admins').select('role').eq('user_id', session.user.id).maybeSingle();
+  if (!me){
+    $('#boot').classList.add('hidden');
+    $('#auth').classList.remove('hidden');
+    $('#authMsg').innerHTML = '<div class="msg err">الحساب ده مش أدمن على التطبيق.</div>';
+    return;
+  }
+  isAdmin = true;
+  $('#boot').classList.add('hidden');
+  $('#auth').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+  $('#logout').classList.remove('hidden');
+  $('#who').textContent = session.user.email + ' • ' + me.role;
+  await loadOverview();
+  await loadAdhkar();
+  await loadReminders();
+  await loadSettings();
+  await loadAudit();
+}
+
+$('#loginBtn').onclick = async () => {
+  const email = $('#email').value.trim(), password = $('#password').value;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  if (error){ showMsg($('#authMsg'), 'مشكلة في الدخول: ' + error.message); return; }
+  await boot();
+};
+
+$('#claimBtn').onclick = async () => {
+  const email = $('#email').value.trim(), password = $('#password').value;
+  if (password.length < 8){ showMsg($('#authMsg'), 'كلمة السر لازم 8 حروف على الأقل'); return; }
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error){ showMsg($('#authMsg'), 'مشكلة: ' + error.message); return; }
+  if (!data.session){ showMsg($('#authMsg'), 'اتعمل الحساب، سجّل الدخول دلوقتي.'); return; }
+  session = data.session;
+  const rpc = await sb.rpc('claim_owner', { p_email: email });
+  if (rpc.error){ showMsg($('#authMsg'), 'مشكلة: ' + rpc.error.message); return; }
+  await boot();
+};
+
+$('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+document.querySelectorAll('.tabs button').forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    ['overview','adhkar','reminders','settings','audit'].forEach(t => {
+      $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
+    });
+  };
+});
+
+async function loadOverview(){
+  const [c1,c2,c3] = await Promise.all([
+    sb.from('adhkar_categories').select('*', {count:'exact', head:true}),
+    sb.from('adhkar_items').select('*', {count:'exact', head:true}),
+    sb.from('reminders').select('*', {count:'exact', head:true}),
+  ]);
+  $('#tab-overview').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${c1.count||0}</b><span>أقسام الأذكار</span></div>
+      <div class="stat"><b>${c2.count||0}</b><span>أذكار</span></div>
+      <div class="stat"><b>${c3.count||0}</b><span>تذكيرات</span></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <h2>إيه اللي تقدر تعمله من هنا</h2>
+      <p class="muted" style="line-height:1.9">تضيف وتعدل وتحذف الأذكار والتذكيرات، تشغّل وتوقف أي ذكر أو قسم، وتضبط إعدادات التطبيق (اسم التطبيق، رسالة إعلان، تشغيل/إيقاف الأقسام). كل تعديل بيتسجل في السجل باسم حسابك ووقته.</p>
+    </div>`;
+}
+
+let currentCat = null;
+
+async function loadAdhkar(){
+  const { data: cats } = await sb.from('adhkar_categories').select('*').order('sort');
+  const opts = (cats||[]).map(c => `<option value="${esc(c.id)}" ${currentCat===c.id?'selected':''}>${esc(c.title)}</option>`).join('');
+  currentCat = currentCat || (cats && cats[0] ? cats[0].id : null);
+  $('#tab-adhkar').innerHTML = `
+    <div class="card">
+      <h2>الأقسام</h2>
+      <div class="row">
+        <select id="catSel">${opts}</select>
+        <button class="ghost" id="newCatBtn">قسم جديد</button>
+      </div>
+      <div id="catForm"></div>
+    </div>
+    <div class="card">
+      <h2>أذكار القسم</h2>
+      <button class="primary" id="newItemBtn">إضافة ذكر</button>
+      <div id="itemForm"></div>
+      <div id="itemsList" style="margin-top:12px"></div>
+    </div>`;
+  $('#catSel').onchange = (e) => { currentCat = e.target.value; loadItems(); };
+  $('#newCatBtn').onclick = () => catForm();
+  $('#newItemBtn').onclick = () => itemForm();
+  await loadItems();
+}
+
+async function loadItems(){
+  const { data: items } = await sb.from('adhkar_items').select('*').eq('category_id', currentCat).order('sort');
+  const rows = (items||[]).map(it => `
+    <div class="item">
+      <div class="txt">${esc(it.text)}</div>
+      <div class="meta">${esc(it.source||'بدون مصدر')} • عدد ${it.count} ${it.published?'':'• <span class="pill off">مخفي</span>'}</div>
+      <div class="acts">
+        <button class="ghost" onclick="editItem(${it.id})">تعديل</button>
+        <button class="ghost" onclick="toggleItem(${it.id}, ${it.published})">${it.published?'إخفاء':'نشر'}</button>
+        <button class="danger" onclick="delItem(${it.id})">حذف</button>
+      </div>
+    </div>`).join('');
+  $('#itemsList').innerHTML = rows || '<p class="muted">مفيش أذكار في القسم ده.</p>';
+  window.__items = items || [];
+}
+
+function catForm(cat){
+  cat = cat || {id:'', title:'', icon:'misc', sort:100};
+  $('#catForm').innerHTML = `
+    <div style="margin-top:12px">
+      <label>المعرّف (حروف إنجليزية بدون مسافات)</label>
+      <input id="cId" value="${esc(cat.id)}" ${cat.id?'readonly':''}>
+      <label>اسم القسم</label>
+      <input id="cTitle" value="${esc(cat.title)}">
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveCat()">حفظ</button>
+        <button class="ghost" onclick="document.getElementById('catForm').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+async function saveCat(){
+  const id = $('#cId').value.trim(), title = $('#cTitle').value.trim();
+  if (!id || !title){ alert('اكمل البيانات'); return; }
+  const { error } = await sb.from('adhkar_categories').upsert({id, title, published:true});
+  if (error){ alert(error.message); return; }
+  await audit('upsert_category', {id, title});
+  $('#catForm').innerHTML = '';
+  await loadAdhkar();
+}
+
+function itemForm(it){
+  it = it || {id:null, text:'', count:1, source:'', virtue:''};
+  $('#itemForm').innerHTML = `
+    <div style="margin-top:12px">
+      <label>نص الذكر</label>
+      <textarea id="iText">${esc(it.text)}</textarea>
+      <div class="row">
+        <div><label>عدد التكرار</label><input id="iCount" type="number" value="${it.count}"></div>
+        <div><label>المصدر</label><input id="iSource" value="${esc(it.source)}"></div>
+      </div>
+      <label>الفضل (اختياري)</label>
+      <textarea id="iVirtue">${esc(it.virtue)}</textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveItem(${it.id})">حفظ</button>
+        <button class="ghost" onclick="document.getElementById('itemForm').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+async function saveItem(id){
+  const row = {
+    category_id: currentCat,
+    text: $('#iText').value.trim(),
+    count: parseInt($('#iCount').value || '1', 10),
+    source: $('#iSource').value.trim(),
+    virtue: $('#iVirtue').value.trim(),
+    published: true,
+  };
+  if (!row.text){ alert('اكتب نص الذكر'); return; }
+  const q = id ? sb.from('adhkar_items').update(row).eq('id', id) : sb.from('adhkar_items').insert(row);
+  const { error } = await q;
+  if (error){ alert(error.message); return; }
+  await audit(id ? 'update_item' : 'create_item', {id: id || null, category: currentCat});
+  $('#itemForm').innerHTML = '';
+  await loadItems();
+}
+
+function editItem(id){ const it = (window.__items||[]).find(x => x.id === id); if (it) itemForm(it); }
+
+async function toggleItem(id, published){
+  const { error } = await sb.from('adhkar_items').update({published: !published}).eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('toggle_item', {id, published: !published});
+  await loadItems();
+}
+
+async function delItem(id){
+  if (!confirm('تحذف الذكر ده نهائيًا؟')) return;
+  const { error } = await sb.from('adhkar_items').delete().eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('delete_item', {id});
+  await loadItems();
+}
+
+async function loadReminders(){
+  const { data } = await sb.from('reminders').select('*').order('sort');
+  const rows = (data||[]).map(r => `
+    <div class="item">
+      <div class="txt">${esc(r.text)}</div>
+      <div class="meta">${esc(r.source||'بدون مصدر')} ${r.published?'':'• <span class="pill off">مخفي</span>'}</div>
+      <div class="acts">
+        <button class="ghost" onclick="editRem(${r.id})">تعديل</button>
+        <button class="ghost" onclick="toggleRem(${r.id}, ${r.published})">${r.published?'إخفاء':'نشر'}</button>
+        <button class="danger" onclick="delRem(${r.id})">حذف</button>
+      </div>
+    </div>`).join('');
+  $('#tab-reminders').innerHTML = `
+    <div class="card">
+      <h2>التذكيرات (${(data||[]).length})</h2>
+      <button class="primary" onclick="remForm()">إضافة تذكير</button>
+      <div id="remForm"></div>
+      <div style="margin-top:12px">${rows || '<p class="muted">مفيش تذكيرات.</p>'}</div>
+    </div>`;
+  window.__rems = data || [];
+}
+
+function remForm(r){
+  r = r || {id:null, text:'', source:''};
+  $('#remForm').innerHTML = `
+    <div style="margin-top:12px">
+      <label>نص التذكير</label>
+      <textarea id="rText">${esc(r.text)}</textarea>
+      <label>المصدر (اختياري)</label>
+      <input id="rSource" value="${esc(r.source)}">
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveRem(${r.id})">حفظ</button>
+        <button class="ghost" onclick="document.getElementById('remForm').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+async function saveRem(id){
+  const row = {text: $('#rText').value.trim(), source: $('#rSource').value.trim(), published:true};
+  if (!row.text){ alert('اكتب نص التذكير'); return; }
+  const q = id ? sb.from('reminders').update(row).eq('id', id) : sb.from('reminders').insert(row);
+  const { error } = await q;
+  if (error){ alert(error.message); return; }
+  await audit(id ? 'update_reminder' : 'create_reminder', {id: id || null});
+  await loadReminders();
+}
+
+function editRem(id){ const r = (window.__rems||[]).find(x => x.id === id); if (r) remForm(r); }
+
+async function toggleRem(id, published){
+  const { error } = await sb.from('reminders').update({published: !published}).eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('toggle_reminder', {id, published: !published});
+  await loadReminders();
+}
+
+async function delRem(id){
+  if (!confirm('تحذف التذكير ده؟')) return;
+  const { error } = await sb.from('reminders').delete().eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('delete_reminder', {id});
+  await loadReminders();
+}
+
+const FEATURES = [
+  ['quran','القرآن الكريم'], ['prayer','مواقيت الصلاة'], ['adhan','الأذان'],
+  ['adhkar','الأذكار'], ['tasbeeh','المسبحة'], ['qibla','القبلة'],
+  ['reminders','التذكيرات'], ['hadith','حديث اليوم'], ['stories','قصص إسلامية'],
+  ['library','المكتبة'], ['fatwa','فتاوى وأحكام'], ['qa','أسئلة دينية'],
+  ['kids','قصص الأطفال'], ['seerah','حياة الرسول'], ['names99','أسماء الله الحسنى'],
+];
+
+async function loadSettings(){
+  const { data } = await sb.from('settings').select('*');
+  const app = (data||[]).find(x => x.key === 'app')?.value || {};
+  const feat = (data||[]).find(x => x.key === 'features')?.value || {};
+  const flags = FEATURES.map(([k,label]) => `
+    <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin:6px 0">
+      <input type="checkbox" id="f_${k}" ${feat[k] !== false ? 'checked' : ''} style="width:auto">
+      ${label}
+    </label>`).join('');
+  $('#tab-settings').innerHTML = `
+    <div class="card">
+      <h2>بيانات التطبيق</h2>
+      <label>اسم التطبيق</label>
+      <input id="appName" value="${esc(app.name || 'نور')}">
+      <label>رسالة إعلان تظهر للمستخدمين (اختياري)</label>
+      <textarea id="appAnn">${esc(app.announcement || '')}</textarea>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveApp()">حفظ</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>تشغيل وإيقاف الأقسام</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))">${flags}</div>
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveFlags()">حفظ الأقسام</button>
+      </div>
+    </div>`;
+}
+
+async function saveApp(){
+  const value = {name: $('#appName').value.trim() || 'نور', announcement: $('#appAnn').value.trim(), version: '0.1.0'};
+  const { error } = await sb.from('settings').upsert({key:'app', value, updated_at: new Date().toISOString()});
+  if (error){ alert(error.message); return; }
+  await audit('update_app_settings', value);
+  alert('اتحفظ');
+}
+
+async function saveFlags(){
+  const value = {};
+  FEATURES.forEach(([k]) => { value[k] = $('#f_' + k).checked; });
+  const { error } = await sb.from('settings').upsert({key:'features', value, updated_at: new Date().toISOString()});
+  if (error){ alert(error.message); return; }
+  await audit('update_features', value);
+  alert('اتحفظ');
+}
+
+async function loadAudit(){
+  const { data } = await sb.from('audit_log').select('*').order('created_at', {ascending:false}).limit(50);
+  const rows = (data||[]).map(a => `<tr><td>${new Date(a.created_at).toLocaleString('ar-EG')}</td><td>${esc(a.email||'')}</td><td>${esc(a.action)}</td></tr>`).join('');
+  $('#tab-audit').innerHTML = `
+    <div class="card">
+      <h2>سجل التعديلات</h2>
+      <table><thead><tr><th>الوقت</th><th>الحساب</th><th>العملية</th></tr></thead><tbody>${rows || '<tr><td colspan="3">مفيش سجل بعد</td></tr>'}</tbody></table>
+    </div>`;
+}
+
+boot();
+</script>
+</body>
+</html>
