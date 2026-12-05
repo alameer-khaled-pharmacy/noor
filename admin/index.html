@@ -102,6 +102,7 @@
     <button data-tab="adhkar">الأذكار</button>
     <button data-tab="posts">القصص والمواعظ</button>
     <button data-tab="reminders">التذكيرات</button>
+    <button data-tab="people">الناس</button>
     <button data-tab="settings">إعدادات التطبيق</button>
     <button data-tab="audit">السجل</button>
   </div>
@@ -109,6 +110,7 @@
   <div id="tab-adhkar" class="hidden"></div>
   <div id="tab-posts" class="hidden"></div>
   <div id="tab-reminders" class="hidden"></div>
+  <div id="tab-people" class="hidden"></div>
   <div id="tab-settings" class="hidden"></div>
   <div id="tab-audit" class="hidden"></div>
 </div>
@@ -210,6 +212,7 @@ async function enterApp(){
   await loadAdhkar();
   await loadReminders();
   await loadSettings();
+  await loadPeople();
   await loadAudit();
 }
 
@@ -242,13 +245,14 @@ document.querySelectorAll('.tabs button').forEach(b => {
   b.onclick = async () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
-    ['overview','adhkar','posts','reminders','settings','audit'].forEach(t => {
+    ['overview','adhkar','posts','reminders','people','settings','audit'].forEach(t => {
       $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
     });
     const t = b.dataset.tab;
     if (t === 'overview') await loadOverview();
     if (t === 'posts') await loadPosts();
     if (t === 'reminders') await loadReminders();
+    if (t === 'people') await loadPeople();
     if (t === 'settings') await loadSettings();
     if (t === 'audit') await loadAudit();
   };
@@ -670,6 +674,66 @@ async function saveFlags(){
   alert('اتحفظ');
 }
 
+let peopleFilter = 'all';
+
+function arDate(v){
+  if (!v) return '—';
+  try{
+    return new Date(v).toLocaleString('ar-EG', {year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+  }catch(e){ return v; }
+}
+
+async function loadPeople(){
+  const { data, error } = await sb.from('installs')
+    .select('device_id,first_seen,last_seen,app_version,phone,name')
+    .order('last_seen', {ascending:false}).limit(1000);
+  const rows = data || [];
+  const weekAgo = Date.now() - 7 * 24 * 3600 * 1000;
+  const activeWeek = rows.filter(r => new Date(r.last_seen).getTime() >= weekAgo);
+  const once = rows.filter(r => !r.last_seen || new Date(r.last_seen).getTime() - new Date(r.first_seen).getTime() < 60 * 1000);
+  const withPhone = rows.filter(r => (r.phone || '').trim().length > 0);
+  let shown = rows;
+  if (peopleFilter === 'week') shown = activeWeek;
+  if (peopleFilter === 'once') shown = once;
+  const body = shown.map(r => `
+    <tr>
+      <td>${esc((r.name || '').trim() || 'بدون اسم')}</td>
+      <td dir="ltr" style="text-align:left">${esc((r.phone || '').trim() || '—')}</td>
+      <td>${esc(arDate(r.first_seen))}</td>
+      <td>${esc(arDate(r.last_seen))}</td>
+      <td dir="ltr" style="text-align:left">${esc(r.app_version || '—')}</td>
+    </tr>`).join('');
+  $('#tab-people').innerHTML = `
+    <div class="stats">
+      <div class="stat"><b>${rows.length}</b><span>إجمالي الأجهزة</span></div>
+      <div class="stat"><b>${activeWeek.length}</b><span>نشط آخر ٧ أيام</span></div>
+      <div class="stat"><b>${once.length}</b><span>فتح مرة واحدة</span></div>
+      <div class="stat"><b>${withPhone.length}</b><span>سابوا رقم</span></div>
+    </div>
+    <div class="card" style="margin-top:14px">
+      <div class="row" style="gap:8px;margin-bottom:10px">
+        <button class="${peopleFilter==='all'?'primary':''}" onclick="peopleFilter='all';loadPeople()">الكل</button>
+        <button class="${peopleFilter==='week'?'primary':''}" onclick="peopleFilter='week';loadPeople()">نشط آخر ٧ أيام</button>
+        <button class="${peopleFilter==='once'?'primary':''}" onclick="peopleFilter='once';loadPeople()">فتح مرة واحدة</button>
+      </div>
+      <p class="muted" style="font-size:12px;line-height:1.8">
+        كل سطر جهاز واحد. «فتح مرة واحدة» معناه إن آخر فتحة كانت في نفس وقت أول فتحة تقريبًا، يعني الجهاز اتفتح مرة ولسه ما رجعش.
+        الاسم والرقم بيظهروا بس لو صاحب الجهاز كتبهم بنفسه، وممكن يفضلوا فاضيين.
+      </p>
+      <table style="width:100%;border-collapse:collapse;font-size:12.5px">
+        <thead>
+          <tr style="text-align:right;color:var(--muted)">
+            <th>الاسم</th><th>الرقم</th><th>أول فتحة</th><th>آخر فتحة</th><th>إصدار التطبيق</th>
+          </tr>
+        </thead>
+        <tbody>${body || '<tr><td colspan="5" class="muted">لسه مفيش أجهزة سجلت.</td></tr>'}</tbody>
+      </table>
+    </div>`;
+  if (error && !rows.length){
+    $('#tab-people').innerHTML = '<div class="card"><div class="msg err">' + esc(error.message) + '</div></div>';
+  }
+}
+
 async function loadAudit(){
   const { data } = await sb.from('audit_log').select('*').order('created_at', {ascending:false}).limit(50);
   const rows = (data||[]).map(a => `<tr><td>${new Date(a.created_at).toLocaleString('ar-EG')}</td><td>${esc(a.email||'')}</td><td>${esc(a.action)}</td></tr>`).join('');
@@ -682,6 +746,6 @@ async function loadAudit(){
 
 (async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:05 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:25 UTC</div>
 </body>
 </html>
