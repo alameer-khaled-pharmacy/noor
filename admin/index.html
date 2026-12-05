@@ -174,12 +174,17 @@ $('#claimBtn').onclick = async () => {
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
 
 document.querySelectorAll('.tabs button').forEach(b => {
-  b.onclick = () => {
+  b.onclick = async () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
     ['overview','adhkar','reminders','settings','audit'].forEach(t => {
       $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
     });
+    const t = b.dataset.tab;
+    if (t === 'overview') await loadOverview();
+    if (t === 'reminders') await loadReminders();
+    if (t === 'settings') await loadSettings();
+    if (t === 'audit') await loadAudit();
   };
 });
 
