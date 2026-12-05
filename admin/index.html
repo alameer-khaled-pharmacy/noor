@@ -123,13 +123,20 @@ async function boot(){
     $('#boot').classList.add('hidden');
     $('#auth').classList.remove('hidden');
     if (!ownerExists){
-      $('#authTitle').textContent = 'إنشاء حساب المالك';
+      $('#authTitle').textContent = 'لوحة التحكم مقفولة';
       $('#loginBtn').classList.add('hidden');
-      $('#claimBtn').classList.remove('hidden');
-      $('#authHint').textContent = 'أول مرة: اعمل حساب المالك (سوبر أدمن) بإيميلك وكلمة سر تختارها انت. مفيش أي باسورد مكتوب في الكود.';
-    } else {
-      $('#authHint').textContent = 'ادخل بإيميل المالك وكلمة السر.';
+      $('#claimBtn').classList.add('hidden');
+      ['email','password'].forEach(function(id){
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('hidden');
+        const lab = el.previousElementSibling;
+        if (lab && lab.tagName === 'LABEL') lab.classList.add('hidden');
+      });
+      $('#authHint').textContent = 'حساب المالك بيتعمل من إدارة التطبيق، مش من الصفحة دي.';
+      return;
     }
+    $('#authHint').textContent = 'ادخل بإيميل المالك وكلمة السر.';
     return;
   }
   await enterApp();
@@ -164,15 +171,7 @@ $('#loginBtn').onclick = async () => {
 };
 
 $('#claimBtn').onclick = async () => {
-  const email = $('#email').value.trim(), password = $('#password').value;
-  if (password.length < 8){ showMsg($('#authMsg'), 'كلمة السر لازم 8 حروف على الأقل'); return; }
-  const { data, error } = await sb.auth.signUp({ email, password });
-  if (error){ showMsg($('#authMsg'), 'مشكلة: ' + error.message); return; }
-  if (!data.session){ showMsg($('#authMsg'), 'اتعمل الحساب، سجّل الدخول دلوقتي.'); return; }
-  session = data.session;
-  const rpc = await sb.rpc('claim_owner', { p_email: email });
-  if (rpc.error){ showMsg($('#authMsg'), 'مشكلة: ' + rpc.error.message); return; }
-  await boot();
+  showMsg($('#authMsg'), 'الإعداد من الصفحة دي مقفول. حساب المالك بيتعمل من إدارة التطبيق.');
 };
 
 $('#logout').onclick = async () => { await sb.auth.signOut(); location.reload(); };
