@@ -341,6 +341,7 @@ async function loadPosts(){
   const rows = (data||[]).map(p => `
     <div class="item">
       <div class="txt">${esc(p.title)}</div>
+      <div class="meta">${esc(p.category||'')}</div>
       <div class="meta">${esc(p.summary||'')}</div>
       <div class="meta">${esc(p.source||'بدون مصدر')} ${p.published?'':'• <span class="pill off">مخفي</span>'}</div>
       <div class="acts">
@@ -378,6 +379,10 @@ function postForm(p){
       <textarea id="pBody" rows="7">${esc(p.body)}</textarea>
       <label>المصدر (إجباري للمحتوى الديني)</label>
       <input id="pSource" value="${esc(p.source)}">
+      <label>التصنيف (مثال: قصص الأنبياء، قصص الصحابة، قصص عامة)</label>
+      <input id="pCat" value="${esc(p.category || '')}">
+      <label>ترتيب التصنيف</label>
+      <input id="pCatSort" type="number" value="${p.cat_sort || 100}">
       <label>الترتيب</label>
       <input id="pSort" type="number" value="${p.sort || 100}">
       <div class="row" style="margin-top:12px">
@@ -394,6 +399,8 @@ async function savePost(id){
     summary: $('#pSummary').value.trim(),
     body: $('#pBody').value.trim(),
     source: $('#pSource').value.trim(),
+    category: $('#pCat').value.trim(),
+    cat_sort: parseInt($('#pCatSort').value || '100', 10),
     sort: parseInt($('#pSort').value || '100', 10),
     published: true,
   };
