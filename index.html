@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نور - تطبيق إسلامي</title>
+<style>
+  :root{
+    --emerald:#0B5D45; --emerald-deep:#063B2C; --gold:#C9A227; --gold-light:#E7C86B;
+    --ivory:#FBF7EE; --ink:#1B2B25;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; font-family:"Tajawal","Segoe UI",Tahoma,sans-serif; background:var(--ivory);
+    color:var(--ink); min-height:100vh; display:flex; align-items:center; justify-content:center;
+    padding:24px;
+  }
+  .card{
+    width:100%; max-width:520px; background:#fff; border-radius:28px; overflow:hidden;
+    box-shadow:0 18px 50px rgba(6,59,44,.16); border:1px solid rgba(201,162,39,.25);
+  }
+  .hero{
+    background:linear-gradient(160deg,var(--emerald-deep),var(--emerald));
+    color:#fff; padding:34px 26px 30px; text-align:center; position:relative; overflow:hidden;
+  }
+  .hero:before{
+    content:""; position:absolute; inset:auto -20% -60% -20%; height:180px;
+    background:radial-gradient(ellipse at center, rgba(231,200,107,.35), transparent 70%);
+  }
+  .moon{font-size:34px; color:var(--gold-light); line-height:1}
+  h1{margin:10px 0 6px; font-size:30px; letter-spacing:2px}
+  .tag{margin:0; font-size:14px; color:rgba(255,255,255,.85)}
+  .body{padding:26px}
+  .btn{
+    display:block; text-align:center; text-decoration:none; background:var(--emerald);
+    color:#fff; font-weight:700; font-size:17px; padding:16px; border-radius:18px;
+    border:2px solid var(--gold); box-shadow:0 10px 24px rgba(11,93,69,.25);
+  }
+  .btn small{display:block; font-weight:400; font-size:11px; opacity:.85; margin-top:4px}
+  ul{padding-inline-start:18px; margin:18px 0 0; font-size:14px; line-height:2}
+  li{margin-bottom:4px}
+  .features{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px}
+  .feat{
+    background:rgba(11,93,69,.06); border-radius:14px; padding:12px; font-size:13px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .feat span{color:var(--gold); font-size:16px}
+  .note{margin-top:20px; font-size:12px; color:#6b7b74; line-height:1.9}
+  .foot{text-align:center; font-size:11px; color:#8a9a93; padding:0 26px 22px}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div class="hero">
+      <div class="moon">☾</div>
+      <h1>نور</h1>
+      <p class="tag">تطبيق إسلامي: قرآن، مواقيت الصلاة، أذكار، ومسبحة</p>
+    </div>
+    <div class="body">
+      <a class="btn" href="https://github.com/alameer-khaled-pharmacy/noor/releases/latest/download/noor.apk">
+        تحميل التطبيق (أندرويد)
+        <small>نسخة تجريبية - APK</small>
+      </a>
+      <ul>
+        <li>افتح اللينك من موبايل الأندرويد.</li>
+        <li>لو ظهر تحذير "تثبيت من مصدر غير معروف" اسمح بالتثبيت.</li>
+        <li>بعد التثبيت اسمح بالإشعارات والموقع عشان الأذان ومواقيت الصلاة.</li>
+      </ul>
+      <div class="features">
+        <div class="feat"><span>❖</span> القرآن كامل أوفلاين</div>
+        <div class="feat"><span>❖</span> مواقيت الصلاة والأذان</div>
+        <div class="feat"><span>❖</span> أذكار الصباح والمساء</div>
+        <div class="feat"><span>❖</span> مسبحة رقمية</div>
+        <div class="feat"><span>❖</span> اتجاه القبلة</div>
+        <div class="feat"><span>❖</span> تذكيرات على مدار اليوم</div>
+      </div>
+      <p class="note">دي نسخة أولى للتجربة، وفيها الأساسيات. المراحل الجاية: حسابات ومزامنة، آية وحديث ودعاء يومي، أصوات قراء، لوحة تحكم للمالك.</p>
+    </div>
+    <div class="foot">نص القرآن من مشروع تنزيل (Tanzil.net)</div>
+  </main>
+</body>
+</html>
