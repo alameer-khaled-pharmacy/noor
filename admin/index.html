@@ -230,6 +230,7 @@ $('#savepass').onclick = async () => {
   if (a !== b){ showMsg($('#setpwMsg'), 'الكلمتين مش زي بعض.'); return; }
   const { error } = await sb.auth.updateUser({ password: a });
   if (error){ showMsg($('#setpwMsg'), 'مشكلة: ' + error.message); return; }
+  recoveryMode = false;
   history.replaceState(null, '', window.location.pathname);
   $('#setpw').classList.add('hidden');
   await boot();
@@ -632,6 +633,6 @@ async function loadAudit(){
 
 (async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 14:30 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 14:36 UTC</div>
 </body>
 </html>
