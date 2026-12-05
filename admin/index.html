@@ -101,6 +101,7 @@
     <button data-tab="overview" class="on">نظرة عامة</button>
     <button data-tab="adhkar">الأذكار</button>
     <button data-tab="posts">القصص والمواعظ</button>
+    <button data-tab="calm">رسائل الطمأنينة</button>
     <button data-tab="reminders">التذكيرات</button>
     <button data-tab="people">الناس</button>
     <button data-tab="settings">إعدادات التطبيق</button>
@@ -109,6 +110,7 @@
   <div id="tab-overview"></div>
   <div id="tab-adhkar" class="hidden"></div>
   <div id="tab-posts" class="hidden"></div>
+  <div id="tab-calm" class="hidden"></div>
   <div id="tab-reminders" class="hidden"></div>
   <div id="tab-people" class="hidden"></div>
   <div id="tab-settings" class="hidden"></div>
@@ -245,12 +247,13 @@ document.querySelectorAll('.tabs button').forEach(b => {
   b.onclick = async () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
-    ['overview','adhkar','posts','reminders','people','settings','audit'].forEach(t => {
+    ['overview','adhkar','posts','calm','reminders','people','settings','audit'].forEach(t => {
       $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
     });
     const t = b.dataset.tab;
     if (t === 'overview') await loadOverview();
     if (t === 'posts') await loadPosts();
+    if (t === 'calm') await loadCalm();
     if (t === 'reminders') await loadReminders();
     if (t === 'people') await loadPeople();
     if (t === 'settings') await loadSettings();
@@ -535,6 +538,108 @@ async function delPost(id){
   await loadPosts();
 }
 
+const CALM_KINDS = [['quran','آية قرآنية'],['hadith','حديث'],['general','كلام عام (مش آية ولا حديث)']];
+const calmKindLabel = (k) => (CALM_KINDS.find(x => x[0] === k) || ['','كلام عام'])[1];
+
+async function loadCalm(){
+  const { data, error } = await sb.from('calm_lines').select('*').order('sort');
+  const rows = data || [];
+  const list = rows.map((l, i) => `
+    <div class="item">
+      <div class="txt">${esc(l.text)}</div>
+      <div class="meta">${esc(calmKindLabel(l.kind))} • ${esc(l.attribution || 'بدون مصدر')} • ترتيب ${l.sort} ${l.published ? '' : '• <span class="pill off">مخفي</span>'}</div>
+      <div class="acts">
+        <button class="ghost" onclick="moveCalm(${l.id}, -1)">أعلى</button>
+        <button class="ghost" onclick="moveCalm(${l.id}, 1)">أسفل</button>
+        <button class="ghost" onclick="editCalm(${l.id})">تعديل</button>
+        <button class="ghost" onclick="toggleCalm(${l.id}, ${l.published})">${l.published ? 'إخفاء' : 'نشر'}</button>
+        <button class="danger" onclick="delCalm(${l.id})">حذف</button>
+      </div>
+    </div>`).join('');
+  $('#tab-calm').innerHTML = `
+    <div class="card">
+      <h2>رسائل الطمأنينة (${rows.length})</h2>
+      <p class="muted" style="line-height:1.9;font-size:12px">
+        كل سطر لازم يكون إما نقل مؤكد بمصدره، أو كلام عام متكتب صريح إنه مش آية ولا حديث.
+        مفيش أي سطر بيتولّد من نفسه، والمصدر بيظهر تحت السطر في التطبيق.
+        لو النوع «آية» أو «حديث» لازم تكتب المصدر، واللوحة مش هتحفظ من غيره.
+      </p>
+      <button class="primary" onclick="calmForm()">إضافة سطر</button>
+      <div id="calmForm"></div>
+      ${error ? '<div class="msg err">' + esc(error.message) + '</div>' : ''}
+      <div style="margin-top:12px">${list || '<p class="muted">مفيش سطور لسه.</p>'}</div>
+    </div>`;
+  window.__calm = rows;
+}
+
+function calmForm(l){
+  l = l || {id:null, text:'', attribution:'', kind:'general', sort:((window.__calm||[]).length + 1)};
+  const opts = CALM_KINDS.map(k => `<option value="${k[0]}" ${l.kind === k[0] ? 'selected' : ''}>${k[1]}</option>`).join('');
+  $('#calmForm').innerHTML = `
+    <div style="margin-top:12px">
+      <label>السطر</label>
+      <textarea id="cText">${esc(l.text)}</textarea>
+      <label>النوع</label>
+      <select id="cKind">${opts}</select>
+      <label>المصدر (مطلوب للآية والحديث)</label>
+      <input id="cAttr" value="${esc(l.attribution || '')}" placeholder="مثال: سورة الشرح، الآية ٥">
+      <label>الترتيب</label>
+      <input id="cSort" type="number" step="1" value="${esc(l.sort)}">
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="saveCalm(${l.id})">حفظ</button>
+        <button class="ghost" onclick="document.getElementById('calmForm').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+async function saveCalm(id){
+  const kind = $('#cKind').value;
+  const text = $('#cText').value.trim();
+  let attr = $('#cAttr').value.trim();
+  if (!text){ alert('اكتب السطر'); return; }
+  if (kind !== 'general' && !attr){ alert('لازم تكتب المصدر للآية أو الحديث'); return; }
+  if (kind === 'general' && !attr) attr = 'كلام عام، مش آية ولا حديث';
+  const row = {text, kind, attribution: attr,
+               sort: parseInt($('#cSort').value || '0', 10) || 0};
+  const q = id ? sb.from('calm_lines').update(row).eq('id', id)
+               : sb.from('calm_lines').insert(Object.assign({published:true}, row));
+  const { error } = await q;
+  if (error){ alert(error.message); return; }
+  await audit(id ? 'update_calm' : 'create_calm', {id: id || null});
+  await loadCalm();
+}
+
+function editCalm(id){ const l = (window.__calm||[]).find(x => x.id === id); if (l) calmForm(l); }
+
+async function toggleCalm(id, published){
+  const { error } = await sb.from('calm_lines').update({published: !published}).eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('toggle_calm', {id, published: !published});
+  await loadCalm();
+}
+
+async function delCalm(id){
+  if (!confirm('تحذف السطر ده؟')) return;
+  const { error } = await sb.from('calm_lines').delete().eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('delete_calm', {id});
+  await loadCalm();
+}
+
+async function moveCalm(id, dir){
+  const rows = (window.__calm || []).slice().sort((a, b) => a.sort - b.sort);
+  const at = rows.findIndex(x => x.id === id);
+  const to = at + dir;
+  if (at < 0 || to < 0 || to >= rows.length) return;
+  const a = rows[at], b = rows[to];
+  const sa = a.sort, sb = b.sort;
+  const r1 = await sb.from('calm_lines').update({sort: sb}).eq('id', a.id);
+  if (r1.error){ alert(r1.error.message); return; }
+  const r2 = await sb.from('calm_lines').update({sort: sa}).eq('id', b.id);
+  if (r2.error){ alert(r2.error.message); return; }
+  await loadCalm();
+}
+
 async function loadReminders(){
   const { data } = await sb.from('reminders').select('*').order('sort');
   const rows = (data||[]).map(r => `
@@ -625,6 +730,8 @@ async function loadSettings(){
       <textarea id="appAnn">${esc(app.announcement || '')}</textarea>
       <label>دعاء شاشة البداية (يظهر لكل من يفتح التطبيق)</label>
       <textarea id="appDua">${esc(app.father_dua || 'اللهم اغفر لأبي سمير وارحمه واجعل قبره روضة من رياض الجنة')}</textarea>
+      <label>وقت وصول سطر الطمأنينة (الساعة:الدقيقة)</label>
+      <input id="appCalmTime" type="time" value="${esc(app.calm_time || '20:00')}">
       <label>مدة شاشة البداية بالثواني (من ٣ إلى ١٠)</label>
       <input id="appSplash" type="number" min="3" max="10" step="1" value="${esc(app.splash_seconds || 5)}">
       <div class="row" style="margin-top:12px">
@@ -656,6 +763,7 @@ async function saveApp(){
     name: $('#appName').value.trim() || 'تلاوة والذكر',
     announcement: $('#appAnn').value.trim(),
     father_dua: $('#appDua').value.trim(),
+    calm_time: $('#appCalmTime').value || '20:00',
     splash_seconds: secs,
     version: '0.1.0'
   };
@@ -745,6 +853,6 @@ async function loadAudit(){
 
 (async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:35 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:45 UTC</div>
 </body>
 </html>
