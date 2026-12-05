@@ -116,7 +116,42 @@
 <script>
 const SUPABASE_URL = "https://bisazrvesbzdwgcgfyhw.supabase.co";
 const SUPABASE_ANON = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJpc2F6cnZlc2J6ZHdnY2dmeWh3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY0MjQ0NjUsImV4cCI6MjExMjAwMDQ2NX0.MxsdD9HUehO6wIUKoN7JIBhJmPe9q4WyOYKK3jdm9ac";
+// The Supabase client reads the recovery token out of the URL and clears it,
+// so remember what kind of link we arrived on before anything else runs.
+const arrivedHash = window.location.hash || "";
+const arrivedQuery = window.location.search || "";
+function pick(re){ return (arrivedHash.match(re) || arrivedQuery.match(re) || [])[1] || ""; }
+const arrivedType = pick(/type=([a-z]+)/i);
+const arrivedErrorCode = pick(/error_code=([a-z_]+)/i);
+const arrivedTokenHash = pick(/[?&]th=([^&]+)/);
+let recoveryMode = /recovery|invite|magiclink/i.test(arrivedType);
+
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+sb.auth.onAuthStateChange((event) => {
+  if (event === "PASSWORD_RECOVERY") {
+    recoveryMode = true;
+    showSetPw();
+  }
+});
+
+function showSetPw(){
+  $("#boot").classList.add("hidden");
+  $("#auth").classList.add("hidden");
+  $("#app").classList.add("hidden");
+  $("#setpw").classList.remove("hidden");
+}
+
+// Links minted as ?th=<token_hash> are verified here instead of at Supabase,
+// so a link preview on WhatsApp cannot spend the one-time token before he taps.
+async function consumeTokenHash(){
+  if (!arrivedTokenHash) return;
+  try{
+    const { error } = await sb.auth.verifyOtp({ token_hash: arrivedTokenHash, type: "recovery" });
+    if (!error) recoveryMode = true;
+  }catch(e){}
+  history.replaceState(null, "", window.location.pathname);
+}
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -137,11 +172,8 @@ async function audit(action, details){
 async function boot(){
   const { data } = await sb.auth.getSession();
   session = data.session;
-  const fromLink = /(type=recovery|type=invite|type=magiclink)/.test(window.location.hash || '');
-  if (session && fromLink){
-    $('#boot').classList.add('hidden');
-    $('#auth').classList.add('hidden');
-    $('#setpw').classList.remove('hidden');
+  if (session && recoveryMode){
+    showSetPw();
     return;
   }
   if (!session){
@@ -152,6 +184,9 @@ async function boot(){
     $('#claimBtn').classList.add('hidden');
     $('#authTitle').textContent = 'دخول المالك';
     $('#authHint').textContent = 'ادخل بإيميل المالك وكلمة السر.';
+    if (recoveryMode || arrivedErrorCode || /access_token/.test(arrivedHash)){
+      $('#authMsg').innerHTML = '<div class="msg err">الرابط ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب رابط جديد.</div>';
+    }
     return;
   }
   await enterApp();
@@ -595,8 +630,8 @@ async function loadAudit(){
     </div>`;
 }
 
-boot();
+(async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 13:42 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 14:30 UTC</div>
 </body>
 </html>
