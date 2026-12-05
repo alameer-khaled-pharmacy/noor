@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>لوحة تحكم نور</title>
+<title>لوحة تحكم تلاوة والذكر</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
@@ -54,7 +54,7 @@
 <body>
 <header>
   <span style="font-size:20px;color:var(--gold)">☾</span>
-  <h1>لوحة تحكم نور</h1>
+  <h1>لوحة تحكم تلاوة والذكر</h1>
   <span class="sp"></span>
   <span id="who" class="muted" style="color:rgba(255,255,255,.7)"></span>
   <button id="logout" class="hidden">خروج</button>
@@ -519,7 +519,7 @@ async function loadSettings(){
     <div class="card">
       <h2>بيانات التطبيق</h2>
       <label>اسم التطبيق</label>
-      <input id="appName" value="${esc(app.name || 'نور')}">
+      <input id="appName" value="${esc(app.name || 'تلاوة والذكر')}">
       <label>رسالة إعلان تظهر للمستخدمين (اختياري)</label>
       <textarea id="appAnn">${esc(app.announcement || '')}</textarea>
       <div class="row" style="margin-top:12px">
@@ -545,7 +545,7 @@ async function loadSettings(){
 }
 
 async function saveApp(){
-  const value = {name: $('#appName').value.trim() || 'نور', announcement: $('#appAnn').value.trim(), version: '0.1.0'};
+  const value = {name: $('#appName').value.trim() || 'تلاوة والذكر', announcement: $('#appAnn').value.trim(), version: '0.1.0'};
   const { error } = await sb.from('settings').upsert({key:'app', value, updated_at: new Date().toISOString()});
   if (error){ alert(error.message); return; }
   await audit('update_app_settings', value);
