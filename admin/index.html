@@ -254,6 +254,30 @@ document.querySelectorAll('.tabs button').forEach(b => {
   };
 });
 
+async function loadCounts(){
+  let downloads = null;
+  try{
+    const r = await fetch('https://api.github.com/repos/alameer-khaled-pharmacy/noor/releases');
+    if (r.ok){
+      const rel = await r.json();
+      let total = 0;
+      for (const x of rel){
+        for (const a of (x.assets || [])) total += (a.download_count || 0);
+      }
+      downloads = total;
+    }
+  }catch(e){}
+  let devices = null;
+  try{
+    const { count } = await sb.from('installs').select('*', {count: 'exact', head: true});
+    devices = count;
+  }catch(e){}
+  const d = document.getElementById('countDownloads');
+  const i = document.getElementById('countInstalls');
+  if (d) d.textContent = downloads == null ? 'مش متاح' : String(downloads);
+  if (i) i.textContent = devices == null ? 'لسه ما اشتغلتش' : String(devices);
+}
+
 async function loadOverview(){
   const [c1,c2,c3] = await Promise.all([
     sb.from('adhkar_categories').select('*', {count:'exact', head:true}),
@@ -267,9 +291,22 @@ async function loadOverview(){
       <div class="stat"><b>${c3.count||0}</b><span>تذكيرات</span></div>
     </div>
     <div class="card" style="margin-top:14px">
+      <h2>عدد الناس</h2>
+      <div class="stats">
+        <div class="stat"><b id="countInstalls">…</b><span>أجهزة فتحت التطبيق</span></div>
+        <div class="stat"><b id="countDownloads">…</b><span>مرات تحميل ملف التطبيق</span></div>
+      </div>
+      <p class="muted" style="line-height:1.9;font-size:12.5px">
+        «أجهزة فتحت التطبيق» هو رقم حقيقي: كل جهاز بيسجل نفسه أول مرة يفتح التطبيق، وبيتحدث في كل فتحة، فمش بيتحسب مرتين.
+        «مرات تحميل ملف التطبيق» جاي من جيت هاب وبيمثل نزول الملف نفسه، وممكن يبقى فيه تحميل من غير فتح، أو أكتر من تحميل لنفس الجهاز.
+        الرقمين مختلفين ومقصود إنهم يفضلوا منفصلين.
+      </p>
+    </div>
+    <div class="card" style="margin-top:14px">
       <h2>إيه اللي تقدر تعمله من هنا</h2>
-      <p class="muted" style="line-height:1.9">تضيف وتعدل وتحذف الأذكار والتذكيرات، تشغّل وتوقف أي ذكر أو قسم، وتضبط إعدادات التطبيق (اسم التطبيق، رسالة إعلان، تشغيل/إيقاف الأقسام). كل تعديل بيتسجل في السجل باسم حسابك ووقته.</p>
+      <p class="muted" style="line-height:1.9">تضيف وتعدل وتحذف الأذكار والتذكيرات، تشغّل وتوقف أي ذكر أو قسم، وتضبط إعدادات التطبيق (اسم التطبيق، رسالة إعلان، دعاء شاشة البداية ومدتها، تشغيل/إيقاف الأقسام). كل تعديل بيتسجل في السجل باسم حسابك ووقته.</p>
     </div>`;
+  loadCounts();
 }
 
 let currentCat = null;
@@ -582,6 +619,10 @@ async function loadSettings(){
       <input id="appName" value="${esc(app.name || 'تلاوة والذكر')}">
       <label>رسالة إعلان تظهر للمستخدمين (اختياري)</label>
       <textarea id="appAnn">${esc(app.announcement || '')}</textarea>
+      <label>دعاء شاشة البداية (يظهر لكل من يفتح التطبيق)</label>
+      <textarea id="appDua">${esc(app.father_dua || 'اللهم اغفر لأبي سمير وارحمه واجعل قبره روضة من رياض الجنة')}</textarea>
+      <label>مدة شاشة البداية بالثواني (من ٣ إلى ١٠)</label>
+      <input id="appSplash" type="number" min="3" max="10" step="1" value="${esc(app.splash_seconds || 5)}">
       <div class="row" style="margin-top:12px">
         <button class="primary" onclick="saveApp()">حفظ</button>
       </div>
@@ -605,7 +646,15 @@ async function loadSettings(){
 }
 
 async function saveApp(){
-  const value = {name: $('#appName').value.trim() || 'تلاوة والذكر', announcement: $('#appAnn').value.trim(), version: '0.1.0'};
+  const secs = Math.min(10, Math.max(3, parseInt($('#appSplash').value || '5', 10) || 5));
+  $('#appSplash').value = secs;
+  const value = {
+    name: $('#appName').value.trim() || 'تلاوة والذكر',
+    announcement: $('#appAnn').value.trim(),
+    father_dua: $('#appDua').value.trim(),
+    splash_seconds: secs,
+    version: '0.1.0'
+  };
   const { error } = await sb.from('settings').upsert({key:'app', value, updated_at: new Date().toISOString()});
   if (error){ alert(error.message); return; }
   await audit('update_app_settings', value);
@@ -633,6 +682,6 @@ async function loadAudit(){
 
 (async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 14:36 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:05 UTC</div>
 </body>
 </html>
