@@ -334,6 +334,8 @@ async function delItem(id){
   await loadItems();
 }
 
+const POST_KINDS = [['story','القصص'],['mawaiz','المواعظ'],['sunnah','السنن'],['messages','الرسائل']];
+function postLabel(k){ const hit = POST_KINDS.find(x => x[0] === k); return hit ? hit[1] : 'المحتوى'; }
 let postKind = 'story';
 
 async function loadPosts(){
@@ -350,15 +352,14 @@ async function loadPosts(){
         <button class="danger" onclick="delPost(${p.id})">حذف</button>
       </div>
     </div>`).join('');
-  const label = postKind === 'mawaiz' ? 'المواعظ' : 'القصص الإسلامية';
+  const label = postLabel(postKind);
   $('#tab-posts').innerHTML = `
     <div class="card">
       <h2>${label} (${(data||[]).length})</h2>
       <div class="row" style="margin-bottom:10px">
-        <button class="${postKind==='story'?'primary':'ghost'}" onclick="setPostKind('story')">القصص</button>
-        <button class="${postKind==='mawaiz'?'primary':'ghost'}" onclick="setPostKind('mawaiz')">المواعظ</button>
+        ${POST_KINDS.map(k => `<button class="${postKind===k[0]?'primary':'ghost'}" onclick="setPostKind('${k[0]}')">${k[1]}</button>`).join('')}
       </div>
-      <button class="primary" onclick="postForm()">إضافة ${postKind === 'mawaiz' ? 'موعظة' : 'قصة'}</button>
+      <button class="primary" onclick="postForm()">إضافة عنصر</button>
       <div id="postForm"></div>
       <div style="margin-top:12px">${rows || '<p class="muted">مفيش محتوى.</p>'}</div>
     </div>`;
@@ -379,6 +380,8 @@ function postForm(p){
       <textarea id="pBody" rows="7">${esc(p.body)}</textarea>
       <label>المصدر (إجباري للمحتوى الديني)</label>
       <input id="pSource" value="${esc(p.source)}">
+      <label>نسبة الكلام (للرسائل فقط، تسيبها فاضية لو كلامك العام)</label>
+      <input id="pAttr" value="${esc(p.attribution || '')}">
       <label>التصنيف (مثال: قصص الأنبياء، قصص الصحابة، قصص عامة)</label>
       <input id="pCat" value="${esc(p.category || '')}">
       <label>ترتيب التصنيف</label>
@@ -399,6 +402,7 @@ async function savePost(id){
     summary: $('#pSummary').value.trim(),
     body: $('#pBody').value.trim(),
     source: $('#pSource').value.trim(),
+    attribution: $('#pAttr').value.trim(),
     category: $('#pCat').value.trim(),
     cat_sort: parseInt($('#pCatSort').value || '100', 10),
     sort: parseInt($('#pSort').value || '100', 10),
@@ -499,7 +503,7 @@ const FEATURES = [
   ['adhkar','الأذكار'], ['tasbeeh','المسبحة'], ['qibla','القبلة'],
   ['reminders','التذكيرات'], ['hadith','حديث اليوم'], ['stories','قصص إسلامية'],
   ['library','المكتبة'], ['fatwa','فتاوى وأحكام'], ['qa','أسئلة دينية'],
-  ['kids','قصص الأطفال'], ['seerah','حياة الرسول'], ['names99','أسماء الله الحسنى'], ['mawaiz','مواعظ'],
+  ['kids','قصص الأطفال'], ['seerah','حياة الرسول'], ['names99','أسماء الله الحسنى'], ['mawaiz','مواعظ'], ['messages','رسائل'], ['sunnah','سنن النبي'],
 ];
 
 async function loadSettings(){
