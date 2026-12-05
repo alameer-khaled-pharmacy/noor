@@ -82,12 +82,14 @@
   <div class="tabs">
     <button data-tab="overview" class="on">نظرة عامة</button>
     <button data-tab="adhkar">الأذكار</button>
+    <button data-tab="posts">القصص والمواعظ</button>
     <button data-tab="reminders">التذكيرات</button>
     <button data-tab="settings">إعدادات التطبيق</button>
     <button data-tab="audit">السجل</button>
   </div>
   <div id="tab-overview"></div>
   <div id="tab-adhkar" class="hidden"></div>
+  <div id="tab-posts" class="hidden"></div>
   <div id="tab-reminders" class="hidden"></div>
   <div id="tab-settings" class="hidden"></div>
   <div id="tab-audit" class="hidden"></div>
@@ -180,11 +182,12 @@ document.querySelectorAll('.tabs button').forEach(b => {
   b.onclick = async () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
-    ['overview','adhkar','reminders','settings','audit'].forEach(t => {
+    ['overview','adhkar','posts','reminders','settings','audit'].forEach(t => {
       $('#tab-' + t).classList.toggle('hidden', t !== b.dataset.tab);
     });
     const t = b.dataset.tab;
     if (t === 'overview') await loadOverview();
+    if (t === 'posts') await loadPosts();
     if (t === 'reminders') await loadReminders();
     if (t === 'settings') await loadSettings();
     if (t === 'audit') await loadAudit();
@@ -331,6 +334,95 @@ async function delItem(id){
   await loadItems();
 }
 
+let postKind = 'story';
+
+async function loadPosts(){
+  const { data } = await sb.from('posts').select('*').eq('kind', postKind).order('sort');
+  const rows = (data||[]).map(p => `
+    <div class="item">
+      <div class="txt">${esc(p.title)}</div>
+      <div class="meta">${esc(p.summary||'')}</div>
+      <div class="meta">${esc(p.source||'بدون مصدر')} ${p.published?'':'• <span class="pill off">مخفي</span>'}</div>
+      <div class="acts">
+        <button class="ghost" onclick="editPost(${p.id})">تعديل</button>
+        <button class="ghost" onclick="togglePost(${p.id}, ${p.published})">${p.published?'إخفاء':'نشر'}</button>
+        <button class="danger" onclick="delPost(${p.id})">حذف</button>
+      </div>
+    </div>`).join('');
+  const label = postKind === 'mawaiz' ? 'المواعظ' : 'القصص الإسلامية';
+  $('#tab-posts').innerHTML = `
+    <div class="card">
+      <h2>${label} (${(data||[]).length})</h2>
+      <div class="row" style="margin-bottom:10px">
+        <button class="${postKind==='story'?'primary':'ghost'}" onclick="setPostKind('story')">القصص</button>
+        <button class="${postKind==='mawaiz'?'primary':'ghost'}" onclick="setPostKind('mawaiz')">المواعظ</button>
+      </div>
+      <button class="primary" onclick="postForm()">إضافة ${postKind === 'mawaiz' ? 'موعظة' : 'قصة'}</button>
+      <div id="postForm"></div>
+      <div style="margin-top:12px">${rows || '<p class="muted">مفيش محتوى.</p>'}</div>
+    </div>`;
+  window.__posts = data || [];
+}
+
+function setPostKind(k){ postKind = k; loadPosts(); }
+
+function postForm(p){
+  p = p || {title:'', summary:'', body:'', source:'', sort:100};
+  $('#postForm').innerHTML = `
+    <div style="margin-top:12px">
+      <label>العنوان</label>
+      <input id="pTitle" value="${esc(p.title)}">
+      <label>وصف قصير (يظهر تحت العنوان)</label>
+      <input id="pSummary" value="${esc(p.summary)}">
+      <label>النص</label>
+      <textarea id="pBody" rows="7">${esc(p.body)}</textarea>
+      <label>المصدر (إجباري للمحتوى الديني)</label>
+      <input id="pSource" value="${esc(p.source)}">
+      <label>الترتيب</label>
+      <input id="pSort" type="number" value="${p.sort || 100}">
+      <div class="row" style="margin-top:12px">
+        <button class="primary" onclick="savePost(${p.id || 'null'})">حفظ</button>
+        <button class="ghost" onclick="document.getElementById('postForm').innerHTML=''">إلغاء</button>
+      </div>
+    </div>`;
+}
+
+async function savePost(id){
+  const row = {
+    kind: postKind,
+    title: $('#pTitle').value.trim(),
+    summary: $('#pSummary').value.trim(),
+    body: $('#pBody').value.trim(),
+    source: $('#pSource').value.trim(),
+    sort: parseInt($('#pSort').value || '100', 10),
+    published: true,
+  };
+  if (!row.title || !row.body){ alert('اكتب العنوان والنص'); return; }
+  const q = id ? sb.from('posts').update(row).eq('id', id) : sb.from('posts').insert(row);
+  const { error } = await q;
+  if (error){ alert(error.message); return; }
+  await audit(id ? 'update_post' : 'create_post', {kind: postKind, id: id || null, title: row.title});
+  $('#postForm').innerHTML = '';
+  await loadPosts();
+}
+
+function editPost(id){ const p = (window.__posts||[]).find(x => x.id === id); if (p) postForm(p); }
+
+async function togglePost(id, published){
+  const { error } = await sb.from('posts').update({published: !published}).eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('toggle_post', {id, published: !published});
+  await loadPosts();
+}
+
+async function delPost(id){
+  if (!confirm('تحذف العنصر ده نهائيًا؟')) return;
+  const { error } = await sb.from('posts').delete().eq('id', id);
+  if (error){ alert(error.message); return; }
+  await audit('delete_post', {id});
+  await loadPosts();
+}
+
 async function loadReminders(){
   const { data } = await sb.from('reminders').select('*').order('sort');
   const rows = (data||[]).map(r => `
@@ -400,7 +492,7 @@ const FEATURES = [
   ['adhkar','الأذكار'], ['tasbeeh','المسبحة'], ['qibla','القبلة'],
   ['reminders','التذكيرات'], ['hadith','حديث اليوم'], ['stories','قصص إسلامية'],
   ['library','المكتبة'], ['fatwa','فتاوى وأحكام'], ['qa','أسئلة دينية'],
-  ['kids','قصص الأطفال'], ['seerah','حياة الرسول'], ['names99','أسماء الله الحسنى'],
+  ['kids','قصص الأطفال'], ['seerah','حياة الرسول'], ['names99','أسماء الله الحسنى'], ['mawaiz','مواعظ'],
 ];
 
 async function loadSettings(){
