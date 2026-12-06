@@ -738,6 +738,14 @@ async function loadSettings(){
       <input id="appHifzBlocks" type="number" min="2" max="30" step="1" value="${esc(app.hifz_blocks || 7)}">
       <label>وقت وصول سطر الطمأنينة (الساعة:الدقيقة)</label>
       <input id="appCalmTime" type="time" value="${esc(app.calm_time || '20:00')}">
+      <label>سطور الطمأنينة تيجي كل قد إيه (بالساعات)</label>
+      <input id="appCalmInterval" type="number" min="1" max="24" step="1" value="${esc(app.calm_interval || 4)}">
+      <label>تبدأ من الساعة كام</label>
+      <input id="appCalmStart" type="time" value="${esc(app.calm_start || '08:00')}">
+      <label style="display:flex;gap:8px;align-items:center">
+        <input id="appCalmOn" type="checkbox" ${app.calm_on === false ? '' : 'checked'} style="width:auto">
+        سطور الطمأنينة تيجي كإشعار على الموبايل
+      </label>
       <label>مدة شاشة البداية بالثواني (من ٣ إلى ١٠)</label>
       <input id="appSplash" type="number" min="3" max="10" step="1" value="${esc(app.splash_seconds || 5)}">
       <div class="row" style="margin-top:12px">
@@ -770,6 +778,9 @@ async function saveApp(){
     announcement: $('#appAnn').value.trim(),
     father_dua: $('#appDua').value.trim(),
     calm_time: $('#appCalmTime').value || '20:00',
+    calm_interval: Math.min(24, Math.max(1, parseInt($('#appCalmInterval').value || '4', 10) || 4)),
+    calm_start: $('#appCalmStart').value || '08:00',
+    calm_on: $('#appCalmOn').checked,
     hifz_repeat: Math.min(10, Math.max(1, parseInt($('#appHifzRepeat').value || '3', 10) || 3)),
     hifz_near_days: Math.min(30, Math.max(3, parseInt($('#appHifzNear').value || '7', 10) || 7)),
     hifz_blocks: Math.min(30, Math.max(2, parseInt($('#appHifzBlocks').value || '7', 10) || 7)),
