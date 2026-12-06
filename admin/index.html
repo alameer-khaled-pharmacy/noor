@@ -730,6 +730,12 @@ async function loadSettings(){
       <textarea id="appAnn">${esc(app.announcement || '')}</textarea>
       <label>دعاء شاشة البداية (يظهر لكل من يفتح التطبيق)</label>
       <textarea id="appDua">${esc(app.father_dua || 'اللهم اغفر لأبي سمير وارحمه واجعل قبره روضة من رياض الجنة')}</textarea>
+      <label>الحفظ: عدد مرات التكرار الافتراضي (١ إلى ١٠)</label>
+      <input id="appHifzRepeat" type="number" min="1" max="10" step="1" value="${esc(app.hifz_repeat || 3)}">
+      <label>الحفظ: المراجعة القريبة بكام يوم</label>
+      <input id="appHifzNear" type="number" min="3" max="30" step="1" value="${esc(app.hifz_near_days || 7)}">
+      <label>الحفظ: المراجعة البعيدة بتتقسم على كام بلوك</label>
+      <input id="appHifzBlocks" type="number" min="2" max="30" step="1" value="${esc(app.hifz_blocks || 7)}">
       <label>وقت وصول سطر الطمأنينة (الساعة:الدقيقة)</label>
       <input id="appCalmTime" type="time" value="${esc(app.calm_time || '20:00')}">
       <label>مدة شاشة البداية بالثواني (من ٣ إلى ١٠)</label>
@@ -764,6 +770,9 @@ async function saveApp(){
     announcement: $('#appAnn').value.trim(),
     father_dua: $('#appDua').value.trim(),
     calm_time: $('#appCalmTime').value || '20:00',
+    hifz_repeat: Math.min(10, Math.max(1, parseInt($('#appHifzRepeat').value || '3', 10) || 3)),
+    hifz_near_days: Math.min(30, Math.max(3, parseInt($('#appHifzNear').value || '7', 10) || 7)),
+    hifz_blocks: Math.min(30, Math.max(2, parseInt($('#appHifzBlocks').value || '7', 10) || 7)),
     splash_seconds: secs,
     version: '0.1.0'
   };
@@ -853,6 +862,6 @@ async function loadAudit(){
 
 (async () => { await consumeTokenHash(); await boot(); })();
 </script>
-<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-05 18:45 UTC</div>
+<div id="pageStamp" style="text-align:center;font-size:11px;color:#8a9a93;padding:10px">نسخة اللوحة: 2026-12-06 00:35 UTC</div>
 </body>
 </html>
