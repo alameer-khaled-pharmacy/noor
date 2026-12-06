@@ -736,6 +736,8 @@ async function loadSettings(){
       <input id="appHifzNear" type="number" min="3" max="30" step="1" value="${esc(app.hifz_near_days || 7)}">
       <label>الحفظ: المراجعة البعيدة بتتقسم على كام بلوك</label>
       <input id="appHifzBlocks" type="number" min="2" max="30" step="1" value="${esc(app.hifz_blocks || 7)}">
+      <label>معرّف جهاز المالك (من تبويب الأجهزة) — الدعاء الشخصي يظهر على الجهاز ده بس</label>
+      <input id="appOwnerDevice" value="${esc(app.owner_device || '')}">
       <label>وقت وصول سطر الطمأنينة (الساعة:الدقيقة)</label>
       <input id="appCalmTime" type="time" value="${esc(app.calm_time || '20:00')}">
       <label>سطور الطمأنينة تيجي كل قد إيه (بالساعات)</label>
@@ -777,6 +779,7 @@ async function saveApp(){
     name: $('#appName').value.trim() || 'تلاوة والذكر',
     announcement: $('#appAnn').value.trim(),
     father_dua: $('#appDua').value.trim(),
+    owner_device: $('#appOwnerDevice').value.trim(),
     calm_time: $('#appCalmTime').value || '20:00',
     calm_interval: Math.min(24, Math.max(1, parseInt($('#appCalmInterval').value || '4', 10) || 4)),
     calm_start: $('#appCalmStart').value || '08:00',
